@@ -1,0 +1,51 @@
+name: Build Novo X3 iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare Web Folder & Capacitor
+        run: |
+          mkdir -p www
+          cp *.html www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "Novo X3" "com.novox3.app" --web-dir=www
+          npx cap add ios
+
+      - name: Build Unsigned iOS App
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package as .IPA for AltStore / SideStore
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r NovoX3.ipa Payload
+
+      - name: Upload NovoX3.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovoX3-iOS-IPA
+          path: NovoX3.ipa
