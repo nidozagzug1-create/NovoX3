@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novo X3 - E-Scooter Tuning & BLE Utility</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0e1014;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .utility-card {
+            background: #15181e;
+            border: 1px solid #252a34;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        }
+        .utility-subcard {
+            background: #101216;
+            border: 1px solid #222732;
+        }
+        .utility-divider {
+            border-color: #222732;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -6px;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #232833;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e1014;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a303d;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+        /* Galaxy & Duo-Tone Effekte */
+        .bg-galaxy-space {
+            background: radial-gradient(circle at 20% 25%, #6d28d9 0%, #312e81 38%, #0f172a 75%, #020617 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .bg-galaxy-space::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(1.5px 1.5px at 18% 28%, #ffffff, transparent),
+                radial-gradient(1px 1px at 42% 18%, #e0e7ff, transparent),
+                radial-gradient(2px 2px at 74% 34%, #c4b5fd, transparent),
+                radial-gradient(1.5px 1.5px at 85% 72%, #ffffff, transparent),
+                radial-gradient(1px 1px at 28% 78%, #93c5fd, transparent),
+                radial-gradient(1.5px 1.5px at 60% 62%, #f5d0fe, transparent);
+            opacity: 0.9;
+            pointer-events: none;
+        }
+        .text-gradient-galaxy {
+            background: linear-gradient(135deg, #f5d0fe 0%, #c084fc 35%, #60a5fa 70%, #34d399 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        .text-gradient-duo-rb {
+            background: linear-gradient(90deg, #ff3b30 0%, #ff3b30 48%, #38bdf8 52%, #2563eb 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        .text-gradient-cyber {
+            background: linear-gradient(90deg, #f43f5e 0%, #a855f7 50%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        .text-gradient-fire {
+            background: linear-gradient(180deg, #fef08a 0%, #f97316 55%, #dc2626 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        .text-gradient-ice {
+            background: linear-gradient(180deg, #ffffff 0%, #67e8f9 50%, #2563eb 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        @keyframes digitFloatPulse {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-2px) scale(1.03); }
+        }
+        .digit-animated-idle {
+            animation: digitFloatPulse 2.4s ease-in-out infinite;
+        }
+        @keyframes bootLogoZoom {
+            0% { transform: scale(0.65); opacity: 0; }
+            60% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .boot-logo-anim {
+            animation: bootLogoZoom 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes bootBarFill {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .boot-bar-anim {
+            animation: bootBarFill 1.5s ease-out forwards;
+        }
+        .seg-digit {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-[#12151b]/95 backdrop-blur-md border-b border-[#222732] px-4 py-3">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <button type="button" id="brand-secret-logo" onclick="handleSecretLogoTap()" class="w-9 h-9 rounded-lg bg-[#1c212b] border border-[#2f3644] flex items-center justify-center font-mono font-bold text-sm text-blue-400 tracking-tighter active:scale-95 transition select-none">
+                    NX3
+                </button>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">Novo <span class="text-blue-400">X3</span></h1>
+                        <button type="button" id="permanent-admin-toggle" onclick="toggleSavedAdminMenu()" class="hidden px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-700/70 text-amber-300 hover:bg-amber-900/80 transition">
+                            ADMIN: AUS
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-mono leading-none">BLE ESC Flasher & Utility</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" id="demo-mode-btn" onclick="toggleDemoMode()" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border border-[#2e3543] bg-[#1a1e26] text-slate-300 hover:text-white transition">
+                    DEMO: OFF
+                </button>
+                <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#161920] border border-[#252a34] text-[11px] font-mono text-slate-400">
+                    <span id="ble-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="ble-status-text">BLE READY</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Left Column: Model Selection -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            <div class="utility-card rounded-xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-white uppercase tracking-wider">1. Fahrzeug wählen</h2>
+                        <p class="text-xs text-slate-400">Segway Ninebot & NAVEE Controller</p>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-400 bg-[#101216] px-2 py-0.5 rounded border border-[#222732]">18 Modelle</span>
+                </div>
+
+                <!-- Brand Tabs -->
+                <div class="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-[#101216] border border-[#222732] mb-3 text-xs font-semibold">
+                    <button type="button" onclick="filterModels('all')" id="tab-all" class="py-1.5 rounded-md bg-blue-600 text-white transition">Alle</button>
+                    <button type="button" onclick="filterModels('ninebot')" id="tab-ninebot" class="py-1.5 rounded-md text-slate-400 hover:text-white transition">Ninebot</button>
+                    <button type="button" onclick="filterModels('navee')" id="tab-navee" class="py-1.5 rounded-md text-slate-400 hover:text-white transition">NAVEE</button>
+                </div>
+
+                <!-- Models List -->
+                <div id="models-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 max-h-[520px] overflow-y-auto pr-1"></div>
+            </div>
+        </section>
+
+        <!-- Right Column: Tuning, License, Display Customizer & BLE Flash -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- Selected Vehicle & License Activation Card -->
+            <div class="utility-card rounded-xl p-4 sm:p-5">
+                <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b utility-divider">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="selected-model-title" class="text-lg sm:text-xl font-extrabold text-white">Segway Ninebot MAX G3</h2>
+                            <span id="license-status-badge" class="px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-red-950/60 text-red-400 border border-red-900/60">GESPERRT</span>
+                        </div>
+                        <div class="flex items-center gap-4 mt-1 text-xs font-mono text-slate-400">
+                            <span>DE Stock: <strong id="selected-de-speed" class="text-slate-200">22 km/h</strong></span>
+                            <span>V-Max Unlock: <strong id="selected-us-speed" class="text-blue-400">45 km/h</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- License Input Box -->
+                <div id="license-input-area" class="mt-4">
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Lizenzschlüssel für dieses Modell eingeben</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="license-key-input" placeholder="XXXX-XXXX-XXXX" maxlength="14" class="flex-1 bg-[#101216] border border-[#2a303d] focus:border-blue-500 rounded-lg px-3.5 py-2.5 text-sm font-mono uppercase tracking-wider text-white outline-none">
+                        <button type="button" onclick="verifyLicenseKey()" class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm transition">
+                            Freischalten
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">Jeder Lizenzcode ist an genau ein Scooter-Modell gebunden (Spezial-Codes schalten 127 km/h für Ninebot bzw. 80 km/h für NAVEE frei).</p>
+                </div>
+
+                <!-- Unlocked Banner -->
+                <div id="license-unlocked-area" class="hidden mt-4 p-3 rounded-lg bg-emerald-950/30 border border-emerald-800/50 flex items-center justify-between gap-2">
+                    <div>
+                        <p id="unlocked-title-text" class="text-xs sm:text-sm font-bold text-emerald-300">Lizenz verifiziert & aktiv</p>
+                        <p id="active-key-display" class="text-[11px] font-mono text-emerald-400/80">KEY: ••••-••••-••••</p>
+                    </div>
+                    <span id="unlocked-badge-tag" class="px-2.5 py-1 rounded bg-emerald-900/50 border border-emerald-700/60 text-[11px] font-mono font-bold text-emerald-300">VERIFIED</span>
+                </div>
+            </div>
+
+            <!-- Tuning Config & Display Card -->
+            <div class="utility-card rounded-xl p-4 sm:p-5 relative overflow-hidden">
+                <!-- Lock Overlay -->
+                <div id="tuning-lock-overlay" class="absolute inset-0 z-20 bg-[#0e1014]/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                    <div class="w-11 h-11 rounded-full bg-[#1a1e26] border border-[#2e3543] flex items-center justify-center text-slate-300 mb-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <h3 class="text-sm font-bold text-white mb-1">Controller-Parameter gesperrt</h3>
+                    <p class="text-xs text-slate-400 max-w-xs mb-3">Gib oben deinen gültigen Lizenzcode ein oder aktiviere oben rechts den Demo-Modus zum Testen.</p>
+                    <button type="button" onclick="toggleDemoMode()" class="px-4 py-2 rounded-lg bg-[#1d222c] hover:bg-[#262d3a] border border-[#323a49] text-xs font-mono text-blue-400 transition">
+                        Demo-Modus aktivieren
+                    </button>
+                </div>
+
+                <!-- Region Change Bar -->
+                <div class="mb-4 pb-3 border-b utility-divider">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Region Change (Seriennummer / SN)</span>
+                        <span id="active-region-label" class="text-[11px] font-mono text-blue-400">Region: US (N4G)</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 text-[11px] font-mono">
+                        <button type="button" onclick="applyRegionChange('DE')" id="reg-btn-DE" class="py-1.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400 hover:text-white transition">DE (20)</button>
+                        <button type="button" onclick="applyRegionChange('EU')" id="reg-btn-EU" class="py-1.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400 hover:text-white transition">EU (25)</button>
+                        <button type="button" onclick="applyRegionChange('US')" id="reg-btn-US" class="py-1.5 rounded bg-blue-950/90 border border-blue-600 text-blue-300 font-bold transition">US (MAX)</button>
+                        <button type="button" onclick="applyRegionChange('GLOBAL')" id="reg-btn-GLOBAL" class="py-1.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400 hover:text-white transition">GLOBAL 127</button>
+                    </div>
+                </div>
+
+                <!-- Profiles Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-4">
+                    <!-- Profile 1: Legal -->
+                    <div class="utility-subcard rounded-lg p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-mono uppercase text-slate-400">Profil 1 (Legal)</span>
+                            <span class="text-xs font-mono font-bold text-slate-200"><span id="card-de-speed">22</span> km/h</span>
+                        </div>
+                        <input type="range" id="legal-speed-slider" min="15" max="25" value="22" oninput="onLegalSpeedChange(this.value)" class="w-full my-2">
+                        <div class="flex justify-between text-[10px] font-mono text-slate-500">
+                            <span>15 km/h</span>
+                            <span id="legal-slider-val" class="text-slate-300">22 km/h</span>
+                            <span>25 km/h</span>
+                        </div>
+                    </div>
+
+                    <!-- Profile 2: Tuning ECO / D / S Sliders -->
+                    <div class="utility-subcard rounded-lg p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-mono uppercase text-blue-400">Profil 2 (Gänge ECO / D / S)</span>
+                            <span class="text-xs font-mono font-bold text-blue-400">S: <span id="card-us-speed">45</span> km/h</span>
+                        </div>
+
+                        <!-- ECO Slider -->
+                        <div class="mb-2">
+                            <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                                <span class="text-emerald-400 font-bold">ECO-Gang</span>
+                                <span id="mode-val-eco" class="text-slate-200">20 km/h</span>
+                            </div>
+                            <input type="range" id="mode-slider-eco" min="10" max="45" value="20" oninput="onModeSpeedChange('ECO', this.value)" class="w-full">
+                        </div>
+
+                        <!-- D Slider -->
+                        <div class="mb-2">
+                            <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                                <span class="text-sky-400 font-bold">D-Gang (Drive)</span>
+                                <span id="mode-val-d" class="text-slate-200">32 km/h</span>
+                            </div>
+                            <input type="range" id="mode-slider-d" min="15" max="45" value="32" oninput="onModeSpeedChange('D', this.value)" class="w-full">
+                        </div>
+
+                        <!-- S Slider -->
+                        <div>
+                            <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                                <span class="text-red-400 font-bold">S-Gang (Sport)</span>
+                                <span id="mode-val-s" class="text-blue-300 font-bold">45 km/h</span>
+                            </div>
+                            <input type="range" id="mode-slider-s" min="20" max="45" value="45" oninput="onModeSpeedChange('S', this.value)" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature Toggles: Zero Start, Cruise Control & Custom Police Mode (All OFF by default) -->
+                <div class="utility-subcard rounded-lg p-3.5 mb-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">Controller-Funktionen</h4>
+                        <span class="text-[10px] font-mono text-slate-400">Standard: Alle AUS</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <!-- Zero Start -->
+                        <button type="button" onclick="toggleFeatureFlag('zeroStart')" id="feat-btn-zeroStart" class="p-2.5 rounded-lg bg-[#14171f] border border-[#262b38] text-left transition flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-slate-200">Zero Start</div>
+                                <div class="text-[10px] font-mono text-slate-500">Anfahren ab 0 km/h</div>
+                            </div>
+                            <span id="feat-badge-zeroStart" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#1c202b] text-slate-400">AUS</span>
+                        </button>
+
+                        <!-- Cruise Control -->
+                        <button type="button" onclick="toggleFeatureFlag('cruiseControl')" id="feat-btn-cruiseControl" class="p-2.5 rounded-lg bg-[#14171f] border border-[#262b38] text-left transition flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-slate-200">Cruise Control</div>
+                                <div class="text-[10px] font-mono text-slate-500">Tempomat (5s Gas)</div>
+                            </div>
+                            <span id="feat-badge-cruiseControl" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#1c202b] text-slate-400">AUS</span>
+                        </button>
+
+                        <!-- Police Mode -->
+                        <button type="button" onclick="toggleFeatureFlag('policeMode')" id="feat-btn-policeMode" class="p-2.5 rounded-lg bg-[#14171f] border border-[#262b38] text-left transition flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-slate-200">Police Mode</div>
+                                <div class="text-[10px] font-mono text-slate-500">Stealth-Sperre (20 km/h)</div>
+                            </div>
+                            <span id="feat-badge-policeMode" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#1c202b] text-slate-400">AUS</span>
+                        </button>
+                    </div>
+
+                    <!-- Custom Police Mode Key-Binding Configurator -->
+                    <div id="police-mode-config-box" class="hidden pt-3 border-t utility-divider space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold text-amber-300">Police Mode Tasten-Belegung (Selbst einstellbar)</span>
+                                <p class="text-[10px] text-slate-400">Stelle deine geheime Kombination zum Entsperren / Sperren ein</p>
+                            </div>
+                            <span id="police-lock-state-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/80 border border-emerald-700 text-emerald-300">TUNING OFFEN</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">1. Taste / Hebel wählen</label>
+                                <select id="police-key-input" onchange="updatePoliceComboPreview()" class="w-full bg-[#101216] border border-[#2a303d] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-blue-500">
+                                    <option value="Linke Bremse">Linke Bremse</option>
+                                    <option value="Rechte Bremse">Rechte Bremse</option>
+                                    <option value="Gashebel">Gashebel</option>
+                                    <option value="Power-Button">Power-Button</option>
+                                    <option value="Blinker Links">Blinker Links</option>
+                                    <option value="Blinker Rechts">Blinker Rechts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">2. Wie oft drücken / halten</label>
+                                <select id="police-count-input" onchange="updatePoliceComboPreview()" class="w-full bg-[#101216] border border-[#2a303d] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-blue-500">
+                                    <option value="1x">1x drücken</option>
+                                    <option value="2x">2x schnell drücken</option>
+                                    <option value="3x" selected>3x schnell drücken</option>
+                                    <option value="4x">4x schnell drücken</option>
+                                    <option value="5x">5x schnell drücken</option>
+                                    <option value="3s halten">3 Sek. gedrückt halten</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">3. Zusatz-Taste (Optional)</label>
+                                <select id="police-modifier-input" onchange="updatePoliceComboPreview()" class="w-full bg-[#101216] border border-[#2a303d] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-blue-500">
+                                    <option value="Keine">Keine (Nur Haupttaste)</option>
+                                    <option value="+ Gashebel halten">+ Gashebel halten</option>
+                                    <option value="+ Rechte Bremse halten">+ Rechte Bremse halten</option>
+                                    <option value="+ Linke Bremse halten">+ Linke Bremse halten</option>
+                                    <option value="+ Power-Button">+ Power-Button</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#101216] border border-[#262b38]">
+                            <div class="text-[11px] font-mono">
+                                <span class="text-slate-400">Aktive Kombi: </span>
+                                <strong id="police-combo-display" class="text-amber-300">3x Linke Bremse</strong>
+                            </div>
+                            <button type="button" onclick="simulatePoliceTrigger()" class="px-3 py-1 rounded bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/60 text-[11px] font-mono text-amber-200 transition">
+                                Kombi jetzt drücken (Test)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Universal Display Customizer -->
+                <div id="universal-display-customizer" class="utility-subcard rounded-lg p-3.5 mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h4 class="text-xs font-bold text-white uppercase tracking-wider">Display Customizer (Alle Modelle)</h4>
+                            <p class="text-[11px] text-slate-400">Farben, Galaxy, Zweifarbig, ECO/D/S & Startsymbol anpassen</p>
+                        </div>
+                        <button type="button" onclick="triggerTftBootPreview()" class="px-2.5 py-1 rounded bg-[#1a1f29] hover:bg-[#232936] border border-[#2f3646] text-[11px] font-mono text-blue-400 transition">
+                            ▶ Start-Vorschau
+                        </button>
+                    </div>
+
+                    <!-- Gang-Umschalter & Farben für ECO / D / S -->
+                    <div class="grid grid-cols-3 gap-2 mb-3">
+                        <div class="p-2 rounded bg-[#14171f] border border-[#262b38]">
+                            <div class="flex items-center justify-between mb-1">
+                                <button type="button" onclick="setActiveDisplayGear('ECO')" id="gear-btn-ECO" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">ECO</button>
+                                <input type="color" id="gear-color-ECO" value="#22c55e" oninput="setGearColor('ECO', this.value)" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0">
+                            </div>
+                            <span id="gear-speed-tag-ECO" class="text-[10px] font-mono text-slate-400">20 km/h</span>
+                        </div>
+                        <div class="p-2 rounded bg-[#14171f] border border-[#262b38]">
+                            <div class="flex items-center justify-between mb-1">
+                                <button type="button" onclick="setActiveDisplayGear('D')" id="gear-btn-D" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#1b202b] text-slate-300 border border-[#2d3444]">D</button>
+                                <input type="color" id="gear-color-D" value="#38bdf8" oninput="setGearColor('D', this.value)" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0">
+                            </div>
+                            <span id="gear-speed-tag-D" class="text-[10px] font-mono text-slate-400">32 km/h</span>
+                        </div>
+                        <div class="p-2 rounded bg-[#14171f] border border-[#262b38]">
+                            <div class="flex items-center justify-between mb-1">
+                                <button type="button" onclick="setActiveDisplayGear('S')" id="gear-btn-S" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-red-950 text-red-400 border border-red-700">S</button>
+                                <input type="color" id="gear-color-S" value="#ef4444" oninput="setGearColor('S', this.value)" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0">
+                            </div>
+                            <span id="gear-speed-tag-S" class="text-[10px] font-mono text-slate-400">45 km/h</span>
+                        </div>
+                    </div>
+
+                    <!-- Display Background / Accent Themes -->
+                    <div class="mb-3">
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1.5">Display-Farbe / Galaxy-Effekt</label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="setTftTheme('red')" class="px-2.5 py-1 rounded text-[11px] font-mono bg-red-600 text-white font-semibold">Rot</button>
+                            <button type="button" onclick="setTftTheme('cyan')" class="px-2.5 py-1 rounded text-[11px] font-mono bg-cyan-600 text-white font-semibold">Cyan</button>
+                            <button type="button" onclick="setTftTheme('green')" class="px-2.5 py-1 rounded text-[11px] font-mono bg-emerald-600 text-white font-semibold">Grün</button>
+                            <button type="button" onclick="setTftTheme('purple')" class="px-2.5 py-1 rounded text-[11px] font-mono bg-purple-600 text-white font-semibold">Lila</button>
+                            <button type="button" onclick="setTftTheme('galaxy')" class="px-2.5 py-1 rounded text-[11px] font-mono bg-indigo-950 border border-purple-400 text-purple-200 font-semibold">🌌 Galaxy</button>
+                            <button type="button" onclick="setTftTheme('duotone')" class="px-2.5 py-1 rounded text-[11px] font-mono bg-gradient-to-r from-red-600 to-blue-600 text-white font-semibold">Zweifarbig</button>
+                            <input type="color" id="tft-custom-color" value="#dc2626" oninput="setTftCustomColor(this.value)" title="Eigene Farbe" class="w-7 h-7 rounded cursor-pointer bg-transparent border border-[#2e3543]">
+                        </div>
+                    </div>
+
+                    <!-- Digit Style & Animated Numbers -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-mono text-slate-400 mr-1">Zahlen:</span>
+                            <button type="button" onclick="setTftDigitStyle('cream')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1b202b] border border-[#2f3646] text-[#f3f6d6]">Standard</button>
+                            <button type="button" onclick="setTftDigitStyle('galaxy')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1b202b] border border-purple-500/60 text-purple-300">Galaxy</button>
+                            <button type="button" onclick="setTftDigitStyle('duo-rb')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1b202b] border border-blue-500/60 text-sky-300">Rot/Blau</button>
+                            <button type="button" onclick="setTftDigitStyle('fire')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1b202b] border border-orange-500/60 text-amber-300">Fire</button>
+                            <button type="button" onclick="setTftDigitStyle('ice')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1b202b] border border-cyan-500/60 text-cyan-200">Ice</button>
+                        </div>
+                        <button type="button" id="tft-anim-digits-btn" onclick="toggleTftAnimatedDigits()" class="px-2.5 py-1 rounded text-[10px] font-mono bg-blue-950/70 border border-blue-700/70 text-blue-300">
+                            Bewegende Zahlen: AN
+                        </button>
+                    </div>
+
+                    <!-- TFT Boot Symbol / Flags / Gallery Upload (MAX G3 / F3 / GT3) -->
+                    <div id="tft-boot-symbol-controls" class="pt-2.5 border-t utility-divider">
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1.5">Startsymbol statt „ninebot“ (Flaggen & Galerie)</label>
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                            <button type="button" onclick="setTftBootPreset('ninebot')" class="px-2 py-1 rounded text-[11px] font-mono bg-[#1a1f29] border border-[#2f3646] text-white">ninebot</button>
+                            <button type="button" onclick="setTftBootPreset('🇩🇪')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇩🇪</button>
+                            <button type="button" onclick="setTftBootPreset('🇹🇷')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇹🇷</button>
+                            <button type="button" onclick="setTftBootPreset('🇦🇱')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇦🇱</button>
+                            <button type="button" onclick="setTftBootPreset('🇽🇰')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇽🇰</button>
+                            <button type="button" onclick="setTftBootPreset('🇧🇦')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇧🇦</button>
+                            <button type="button" onclick="setTftBootPreset('🇭🇷')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇭🇷</button>
+                            <button type="button" onclick="setTftBootPreset('🇮🇹')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇮🇹</button>
+                            <button type="button" onclick="setTftBootPreset('🇲🇦')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇲🇦</button>
+                            <button type="button" onclick="setTftBootPreset('🇺🇸')" class="px-2 py-1 rounded text-sm bg-[#1a1f29] border border-[#2f3646]">🇺🇸</button>
+                            <label class="px-2.5 py-1 rounded text-[11px] font-mono bg-blue-600/20 border border-blue-500/60 text-blue-300 cursor-pointer hover:bg-blue-600/30 transition">
+                                + Galerie-Bild
+                                <input type="file" accept="image/*" onchange="handleTftGalleryUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Dashboard Preview Area -->
+                <div class="utility-subcard rounded-lg p-4 mb-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="dashboard-preview-title" class="text-xs font-mono font-bold text-slate-300">MAX G3 TFT-Display</span>
+                        <span id="live-mode-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-950/70 border border-blue-800 text-blue-300">MODE: S</span>
+                    </div>
+
+                    <!-- 1. Standard Canvas Speedometer -->
+                    <div id="standard-speedo-container" class="hidden flex flex-col items-center">
+                        <div class="w-full max-w-[260px] h-[180px] relative">
+                            <canvas id="speedometer-canvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 2. Segway Ninebot MAX G3 / F3 / F3 Pro / GT3 Portrait TFT Display -->
+                    <div id="tft-g3-display-container" class="flex flex-col items-center">
+                        <div id="tft-screen-shell" class="w-[215px] h-[310px] rounded-[24px] bg-[#07080a] border-[3px] border-[#272c38] p-3.5 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+                            <!-- Boot Overlay -->
+                            <div id="tft-boot-overlay" class="hidden absolute inset-0 z-30 bg-[#050608] flex flex-col items-center justify-center p-4 text-center">
+                                <div id="tft-boot-preview-content" class="boot-logo-anim mb-3 flex items-center justify-center">
+                                    <span class="text-white font-extrabold text-2xl tracking-tight">ninebot</span>
+                                </div>
+                                <div class="w-28 h-1.5 bg-[#1b1f29] rounded-full overflow-hidden">
+                                    <div id="tft-boot-bar" class="h-full bg-red-500 rounded-full"></div>
+                                </div>
+                                <span class="text-[9px] font-mono text-slate-400 mt-2">BOOTING TFT...</span>
+                            </div>
+
+                            <!-- Top Status: Headlight + Time + D / S -->
+                            <div class="flex flex-col items-center z-10">
+                                <div class="flex items-center gap-1.5 text-white font-bold text-sm">
+                                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="currentColor"><path d="M13 6c-3.87 0-7 2.69-7 6s3.13 6 7 6h2V6h-2zm-9 3h2v1.5H4V9zm0 2.5h2V13H4v-1.5zm0 2.5h2v1.5H4V14z"/></svg>
+                                    <span id="tft-clock-text" class="tracking-tight">17:03</span>
+                                </div>
+                                <div class="flex items-center gap-3 mt-0.5 font-extrabold text-base tracking-wider">
+                                    <span id="tft-ind-eco" class="text-slate-600 transition">E</span>
+                                    <span id="tft-ind-d" class="text-slate-500 transition">D</span>
+                                    <span id="tft-ind-s" class="text-red-500 transition">S</span>
+                                </div>
+                            </div>
+
+                            <!-- Center Huge Speed -->
+                            <div class="flex flex-col items-center justify-center my-auto z-10">
+                                <div id="tft-speed-value" class="text-[82px] leading-none font-black tracking-tighter text-[#f3f6d6] digit-animated-idle select-none">0</div>
+                                <span class="text-xs font-bold text-white/90 mt-1">km/h</span>
+                            </div>
+
+                            <!-- Bottom ODO + Colored RANGE Card + Start Symbol -->
+                            <div class="w-full z-10">
+                                <div class="rounded-2xl bg-[#24262b]/95 p-1.5 border border-white/10">
+                                    <div class="flex items-center justify-between px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                                        <span>ODO</span>
+                                        <span id="tft-odo-val">484km</span>
+                                    </div>
+                                    <div id="tft-range-card" class="rounded-xl bg-[#dc2626] px-2.5 py-2 flex items-center justify-between transition-all">
+                                        <div class="flex flex-col leading-tight">
+                                            <span class="text-[9px] font-extrabold text-white/90 tracking-wider">RANGE</span>
+                                            <span class="text-[11px] font-extrabold text-white mt-0.5">⚡ <span id="tft-bat-pct">87%</span></span>
+                                        </div>
+                                        <div class="flex items-baseline gap-0.5 text-white">
+                                            <span id="tft-range-val" class="text-2xl font-black tracking-tight">35.9</span>
+                                            <span class="text-[10px] font-bold">km</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Bottom Logo / Flag / Gallery Image -->
+                                <div id="tft-bottom-logo-slot" class="h-6 mt-1.5 flex items-center justify-center">
+                                    <span class="text-white font-extrabold text-sm tracking-tight">ninebot</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Segway Ninebot ZT3 Pro Hexagonal Segment Display -->
+                    <div id="zt3-display-container" class="hidden flex flex-col items-center">
+                        <div id="zt3-screen-shell" class="w-[270px] h-[165px] rounded-[28px] bg-[#080a0f] border-[3px] border-[#262b36] p-4 flex flex-col justify-between relative overflow-hidden shadow-xl">
+                            <div class="flex items-center justify-between z-10">
+                                <span id="zt3-mode-label" class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/50 text-[10px] font-mono font-bold text-cyan-300">S</span>
+                                <span id="zt3-127-tag" class="hidden text-[9px] font-mono text-amber-300 bg-amber-950/80 border border-amber-700/60 px-1.5 py-0.5 rounded">127 FILE (MAX 99)</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 my-auto z-10">
+                                <div id="zt3-bracket-left" class="w-4 h-16 border-l-2 border-t-2 border-b-2 border-cyan-400 rounded-l-lg"></div>
+                                <div class="flex flex-col items-center">
+                                    <span id="zt3-speed-value" class="seg-digit text-6xl text-cyan-200 digit-animated-idle">0</span>
+                                    <span class="text-[10px] font-mono text-slate-400">km/h</span>
+                                </div>
+                                <div id="zt3-bracket-right" class="w-4 h-16 border-r-2 border-t-2 border-b-2 border-cyan-400 rounded-r-lg"></div>
+                            </div>
+                            <div class="w-full h-3 rounded-full bg-[#151a24] border border-cyan-500/40 p-0.5 z-10">
+                                <div id="zt3-bat-bar" class="h-full w-[82%] rounded-full bg-cyan-400 transition-all"></div>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 mt-1.5">Ninebot ZT3 Pro Segment-Display (2-stellig bis 99)</span>
+                    </div>
+
+                    <!-- 4. Segway Ninebot E3 / E3 Pro Elongated Segment Display -->
+                    <div id="e3-display-container" class="hidden flex flex-col items-center">
+                        <div id="e3-screen-shell" class="w-[290px] h-[135px] rounded-[34px] bg-[#07090e] border-[3px] border-[#262b36] px-5 py-3 flex flex-col justify-between relative overflow-hidden shadow-xl">
+                            <div class="flex items-center justify-between z-10">
+                                <div id="e3-bracket-left" class="w-3 h-12 border-l-2 border-t-2 border-b-2 border-sky-400 rounded-l-md flex items-center pl-1">
+                                    <span id="e3-mode-badge" class="text-xs font-mono font-bold text-sky-300">S</span>
+                                </div>
+                                <div class="flex items-baseline gap-1">
+                                    <span id="e3-speed-value" class="seg-digit text-5xl text-sky-300 digit-animated-idle">0</span>
+                                    <span class="text-[10px] font-mono text-sky-400/80">km/h</span>
+                                </div>
+                                <div id="e3-bracket-right" class="w-3 h-12 border-r-2 border-t-2 border-b-2 border-sky-400 rounded-r-md"></div>
+                            </div>
+                            <div class="grid grid-cols-10 gap-1 p-1 rounded border border-sky-500/40 bg-[#0d131f] z-10">
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="e3-bat-seg h-2.5 bg-sky-400 rounded-[1px]"></span>
+                                <span class="h-2.5 bg-sky-950 rounded-[1px]"></span>
+                                <span class="h-2.5 bg-sky-950 rounded-[1px]"></span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 mt-1.5">Ninebot E3 / E3 Pro LED-Display</span>
+                    </div>
+
+                    <!-- 5. NAVEE GT3 / GT3 Pro / GT3 Max Display -->
+                    <div id="navee-gt3-display-container" class="hidden flex flex-col items-center">
+                        <div id="nvgt3-screen-shell" class="w-[165px] h-[255px] rounded-[26px] bg-[#090b0f] border-[3px] border-[#262b36] p-4 flex flex-col justify-between relative overflow-hidden shadow-xl">
+                            <div class="flex justify-end z-10">
+                                <span id="nvgt3-mode-dot" class="w-6 h-6 rounded-full bg-cyan-400 flex items-center justify-center text-[10px] font-black text-slate-950 shadow">S</span>
+                            </div>
+                            <div class="flex flex-col items-center my-auto z-10">
+                                <span id="nvgt3-speed-value" class="seg-digit text-6xl text-white digit-animated-idle">0</span>
+                                <span class="text-[10px] font-mono text-slate-400 mt-1">km/h</span>
+                            </div>
+                            <div class="flex flex-col gap-1.5 z-10">
+                                <div class="flex items-center gap-1">
+                                    <span class="nvgt3-bat-block w-3.5 h-2.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="nvgt3-bat-block w-3.5 h-2.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="nvgt3-bat-block w-3.5 h-2.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="nvgt3-bat-block w-3.5 h-2.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="w-3.5 h-2.5 bg-white/20 rounded-[2px] -skew-x-12"></span>
+                                </div>
+                                <span id="nvgt3-80-tag" class="hidden text-[9px] font-mono text-amber-300 bg-amber-950/80 border border-amber-700/60 px-1.5 py-0.5 rounded">80 KM/H FILE</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 mt-1.5">NAVEE GT3 / Pro / Max Display (bis 80 km/h)</span>
+                    </div>
+
+                    <!-- 6. NAVEE ST3 / ST3 Pro Hexagonal Display -->
+                    <div id="navee-st3-display-container" class="hidden flex flex-col items-center">
+                        <div id="nvst3-screen-shell" class="w-[185px] h-[270px] rounded-[28px] bg-[#080a0e] border-[3px] border-[#272c38] p-4 flex flex-col justify-between relative overflow-hidden shadow-xl">
+                            <div class="flex justify-end z-10">
+                                <span id="nvst3-mode-badge" class="w-8 h-8 rounded-full bg-cyan-400 flex items-center justify-center text-sm font-black text-slate-950">S</span>
+                            </div>
+                            <div class="flex flex-col items-end pr-2 my-auto z-10">
+                                <span id="nvst3-speed-value" class="seg-digit text-7xl text-white digit-animated-idle">0</span>
+                                <span class="text-xs font-bold text-white/90">km/h</span>
+                            </div>
+                            <div class="flex flex-col gap-1.5 z-10">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="nvst3-bat-block w-6 h-3.5 bg-white rounded-[2px] -skew-x-12 flex items-center justify-center text-[9px] text-slate-950 font-black">⚡</span>
+                                    <span class="nvst3-bat-block w-6 h-3.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="nvst3-bat-block w-6 h-3.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="nvst3-bat-block w-6 h-3.5 bg-white rounded-[2px] -skew-x-12"></span>
+                                    <span class="w-6 h-3.5 bg-white/15 rounded-[2px] -skew-x-12"></span>
+                                </div>
+                                <span id="nvst3-80-tag" class="hidden text-[9px] font-mono text-amber-300">80 KM/H FILE AKTIV</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 mt-1.5">NAVEE ST3 / ST3 Pro Display (bis 80 km/h)</span>
+                    </div>
+
+                    <!-- 7. NAVEE ST5 Pro / ST5 Max Wide TFT Display -->
+                    <div id="navee-st5-display-container" class="hidden flex flex-col items-center">
+                        <div id="nvst5-screen-shell" class="w-[295px] h-[185px] rounded-[20px] bg-gradient-to-b from-[#08192c] via-[#072642] to-[#051424] border-[3px] border-[#262c3a] p-3.5 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+                            <div class="flex items-center justify-between text-white z-10">
+                                <span id="nvst5-clock" class="text-[13px] font-extrabold tracking-tight">3:38</span>
+                                <span id="nvst5-80-badge" class="hidden text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/50 text-cyan-300">80 KM/H UNLOCK</span>
+                            </div>
+                            <div class="flex items-center justify-between my-auto z-10">
+                                <div class="flex flex-col">
+                                    <span class="text-[9px] font-bold text-cyan-200/80">BATTERY</span>
+                                    <span class="text-base font-black text-white">100<span class="text-[10px]">%</span></span>
+                                </div>
+                                <div id="nvst5-center-ring" class="w-24 h-24 rounded-full border-[3px] border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.45)] flex flex-col items-center justify-center bg-[#061829]/70">
+                                    <span id="nvst5-mode-letter" class="text-xs font-extrabold text-cyan-300">S</span>
+                                    <span id="nvst5-speed-value" class="text-4xl font-black text-white leading-none digit-animated-idle">0</span>
+                                    <span class="text-[9px] font-bold text-white/80 mt-0.5">km/h</span>
+                                </div>
+                                <div class="flex flex-col text-right">
+                                    <span class="text-[9px] font-bold text-cyan-200/80">RANGE</span>
+                                    <span class="text-base font-black text-white">66<span class="text-[10px]">km</span></span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] font-bold text-cyan-100/90 z-10">
+                                <span>TRIP 0km</span>
+                                <span>ODO 1000km</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 mt-1.5">NAVEE ST5 Pro / Max TFT-Display (bis 80 km/h)</span>
+                    </div>
+                </div>
+
+                <!-- Demo-Only Throttle Simulation -->
+                <div id="demo-throttle-section" class="hidden utility-subcard rounded-lg p-3.5 mb-4 border border-amber-800/40">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold text-amber-300">Demo Gashebel-Test (Nur Demo-Modus)</span>
+                        <div class="flex items-center gap-1 text-[10px] font-mono">
+                            <button type="button" onclick="setSimGear('LEGAL')" id="sim-gear-LEGAL" class="px-2 py-0.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400">LEGAL</button>
+                            <button type="button" onclick="setSimGear('ECO')" id="sim-gear-ECO" class="px-2 py-0.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400">ECO</button>
+                            <button type="button" onclick="setSimGear('D')" id="sim-gear-D" class="px-2 py-0.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400">D</button>
+                            <button type="button" onclick="setSimGear('S')" id="sim-gear-S" class="px-2 py-0.5 rounded bg-blue-600 text-white font-bold">S</button>
+                        </div>
+                    </div>
+                    <input type="range" id="throttle-slider" min="0" max="100" value="0" oninput="onThrottleInput(this.value)" onchange="releaseThrottle()" class="w-full my-1">
+                    <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                        <span>Gas: <strong id="throttle-pct" class="text-white">0%</strong></span>
+                        <span>Ziel-Gang: <strong id="sim-target-speed" class="text-blue-400">45 km/h</strong></span>
+                    </div>
+                </div>
+
+                <!-- BLE Flash Button & Progress -->
+                <div class="flex flex-col gap-3">
+                    <button type="button" id="flash-btn" onclick="openFlashWarningModal()" class="w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        <span>Konfiguration per BLE auf ESC flashen</span>
+                    </button>
+
+                    <!-- Flash Progress -->
+                    <div id="flash-progress-container" class="hidden utility-subcard rounded-lg p-3">
+                        <div class="flex justify-between text-xs font-mono mb-1.5">
+                            <span id="flash-step-text" class="text-blue-400">Verbinde BLE...</span>
+                            <span id="flash-percent-text" class="text-white font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-[#1a1e26] rounded-full overflow-hidden">
+                            <div id="flash-progress-bar" class="h-full bg-blue-500 transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Console -->
+                    <div class="utility-subcard rounded-lg p-3">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] font-mono uppercase text-slate-500">BLE / ESC Log</span>
+                            <button type="button" onclick="clearConsole()" class="text-[10px] font-mono text-slate-500 hover:text-slate-300">Clear</button>
+                        </div>
+                        <div id="sim-console" class="h-24 overflow-y-auto font-mono text-[11px] space-y-1 text-slate-400">
+                            <div>[SYS] Novo X3 BLE Flasher bereit. Fahrzeug wählen.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Motor Damage Warning Modal before Flash -->
+    <div id="flash-warning-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="utility-card rounded-xl max-w-md w-full p-5 border border-amber-700/60">
+            <div class="flex items-center gap-2.5 text-amber-400 mb-2">
+                <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <h3 class="text-base font-extrabold text-white">Warnung: Motor- & Controller-Schaden</h3>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                Das Erhöhen der Höchstgeschwindigkeit und Motorleistung führt zu starker Hitzeentwicklung an <strong>Nabenmotor, ESC-Controller und Akku-BMS</strong>. Dauerhafte Volllast kann zu durchgebrannten Phasen, MOSFET-Defekten oder Akku-Schäden führen.
+            </p>
+            <label class="flex items-start gap-2 p-2.5 rounded-lg utility-subcard mb-4 cursor-pointer text-xs text-slate-300">
+                <input type="checkbox" id="flash-warning-accept" class="mt-0.5 rounded bg-[#101216] border-[#2e3543]">
+                <span>Ich bin mir des Risikos eines Motor-/Controller-Schadens bewusst und möchte fortfahren.</span>
+            </label>
+            <div class="flex gap-2">
+                <button type="button" onclick="closeFlashWarningModal()" class="flex-1 py-2 rounded-lg bg-[#1d222c] hover:bg-[#262d3a] text-xs font-semibold text-slate-300">Abbrechen</button>
+                <button type="button" onclick="confirmAndStartFlash()" class="flex-1 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">Jetzt flashen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin License Generator Modal -->
+    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="utility-card rounded-xl max-w-md w-full p-5">
+            <div class="flex items-center justify-between pb-3 border-b utility-divider mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-white">Novo X3 Admin Key-Generator</h3>
+                    <p class="text-[11px] text-slate-400 font-mono">Kunden-Lizenzcodes erstellen</p>
+                </div>
+                <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+            </div>
+
+            <!-- Password Login -->
+            <div id="admin-login-box">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Admin-Passwort eingeben</label>
+                <input type="password" id="admin-password-input" placeholder="17-stelliges Passwort..." class="w-full bg-[#101216] border border-[#2a303d] rounded-lg px-3 py-2 text-sm text-white mb-3 outline-none focus:border-blue-500">
+                <button type="button" onclick="unlockAdminPanel()" class="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs">Admin entsperren</button>
+            </div>
+
+            <!-- Unlocked Generator -->
+            <div id="admin-generator-box" class="hidden space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Scooter-Modell für Kunden wählen</label>
+                    <select id="admin-model-select" onchange="updateAdminUnlockOptionLabel()" class="w-full bg-[#101216] border border-[#2a2f3a] rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-blue-500"></select>
+                </div>
+
+                <!-- Special 127 km/h / 80 km/h Unlock File Option -->
+                <label class="flex items-center justify-between p-2.5 rounded-lg utility-subcard border border-amber-800/50 cursor-pointer">
+                    <div>
+                        <span id="admin-unlock-file-title" class="text-xs font-semibold text-amber-300 block">127 km/h Datei (Ninebot V-Max)</span>
+                        <span id="admin-unlock-file-sub" class="text-[10px] text-slate-400">Nur für Ninebot F3/Pro, MAX G3 & ZT3 Pro (Anzeige 99)</span>
+                    </div>
+                    <input type="checkbox" id="admin-127-file-check" class="w-4 h-4 rounded bg-[#101216] border-[#2e3543]">
+                </label>
+
+                <button type="button" onclick="generateCustomerKey()" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+                    + Neuen Kunden-Lizenzcode generieren
+                </button>
+
+                <div id="generated-key-result" class="hidden p-3 rounded-lg bg-[#101216] border border-emerald-700/60 flex items-center justify-between gap-2">
+                    <code id="generated-key-text" class="text-sm font-mono font-bold text-emerald-400">XXXX-XXXX-XXXX</code>
+                    <button type="button" onclick="copyGeneratedKey()" class="px-2.5 py-1 rounded bg-[#1c212b] hover:bg-[#262d3a] text-[11px] font-mono text-white">Kopieren</button>
+                </div>
+
+                <div class="pt-2 border-t utility-divider flex justify-between items-center">
+                    <span class="text-[10px] font-mono text-emerald-400">Admin dauerhaft gespeichert</span>
+                    <button type="button" onclick="logoutPermanentAdmin()" class="text-[11px] font-mono text-red-400 hover:text-red-300">Abmelden</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-[#222732] bg-[#101216] px-4 py-3 mt-6">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
+            <span>Novo X3 BLE Utility • Segway Ninebot & NAVEE</span>
+            <span>(Tuning Software Macher)</span>
+        </div>
+    </footer>
+
+    <script>
+        const SCOOTER_MODELS = [
+            // Segway Ninebot
+            { id: 'nb-g3', brand: 'ninebot', name: 'Segway Ninebot MAX G3', codePrefix: 'NBG3', usSpeed: 45, tag: '2.4" TFT' },
+            { id: 'nb-f3', brand: 'ninebot', name: 'Segway Ninebot F3', codePrefix: 'NBF3', usSpeed: 40, tag: '2.4" TFT' },
+            { id: 'nb-f3-pro', brand: 'ninebot', name: 'Segway Ninebot F3 Pro', codePrefix: 'NBFP', usSpeed: 42, tag: '2.4" TFT' },
+            { id: 'nb-gt3', brand: 'ninebot', name: 'Segway Ninebot GT3', codePrefix: 'NBGT', usSpeed: 50, tag: 'TFT' },
+            { id: 'nb-zt3-pro-old', brand: 'ninebot', name: 'Segway Ninebot ZT3 Pro', codePrefix: 'NBZT', usSpeed: 40, tag: 'HEX LED' },
+            { id: 'nb-g2', brand: 'ninebot', name: 'Segway Ninebot MAX G2', codePrefix: 'NBG2', usSpeed: 35, tag: 'BLE' },
+            { id: 'nb-g30', brand: 'ninebot', name: 'Segway Ninebot MAX G30D / II', codePrefix: 'NB30', usSpeed: 32, tag: 'BLE' },
+            { id: 'nb-f2-pro', brand: 'ninebot', name: 'Segway Ninebot F2 Pro', codePrefix: 'NBF2', usSpeed: 32, tag: 'BLE' },
+            { id: 'nb-e2-pro', brand: 'ninebot', name: 'Segway Ninebot E2 Pro', codePrefix: 'NBE2', usSpeed: 25, tag: 'BLE' },
+            { id: 'nb-e3', brand: 'ninebot', name: 'Segway Ninebot E3', codePrefix: 'E3NB', usSpeed: 30, tag: 'LED' },
+            { id: 'nb-e3-pro', brand: 'ninebot', name: 'Segway Ninebot E3 Pro', codePrefix: 'E3PR', usSpeed: 32, tag: 'LED' },
+            // NAVEE
+            { id: 'nv-gt3', brand: 'navee', name: 'NAVEE GT3', codePrefix: 'NVGT', usSpeed: 35, tag: 'MAX 80' },
+            { id: 'nv-gt3-pro', brand: 'navee', name: 'NAVEE GT3 Pro', codePrefix: 'NVGP', usSpeed: 38, tag: 'MAX 80' },
+            { id: 'nv-gt3-max', brand: 'navee', name: 'NAVEE GT3 Max', codePrefix: 'NVGM', usSpeed: 40, tag: 'MAX 80' },
+            { id: 'nv-st3', brand: 'navee', name: 'NAVEE ST3', codePrefix: 'NVST', usSpeed: 38, tag: 'MAX 80' },
+            { id: 'nv-st3-pro', brand: 'navee', name: 'NAVEE ST3 Pro', codePrefix: 'NVSP', usSpeed: 40, tag: 'MAX 80' },
+            { id: 'nv-st5-pro', brand: 'navee', name: 'NAVEE ST5 Pro', codePrefix: 'NVS5', usSpeed: 45, tag: 'TFT 80' },
+            { id: 'nv-st5-max', brand: 'navee', name: 'NAVEE ST5 Max', codePrefix: 'NV5M', usSpeed: 48, tag: 'TFT 80' }
+        ];
+
+        const LICENSE_DATABASE = {
+            'NBG3-74KX-91MP': { modelId: 'nb-g3', unlockMax: false },
+            '127G-88KX-42MP': { modelId: 'nb-g3', unlockMax: true },
+            'NBF3-52ZR-18QW': { modelId: 'nb-f3', unlockMax: false },
+            '127F-91ZR-53QW': { modelId: 'nb-f3', unlockMax: true },
+            'NBFP-39HY-64LM': { modelId: 'nb-f3-pro', unlockMax: false },
+            '127P-64HY-29LM': { modelId: 'nb-f3-pro', unlockMax: true },
+            'NBGT-83VN-20LT': { modelId: 'nb-gt3', unlockMax: false },
+            'NBZT-61WP-47CR': { modelId: 'nb-zt3-pro-old', unlockMax: false },
+            '127Z-74VN-68LT': { modelId: 'nb-zt3-pro-old', unlockMax: true },
+            'NBG2-15TY-88BN': { modelId: 'nb-g2', unlockMax: false },
+            'NB30-92AS-33DF': { modelId: 'nb-g30', unlockMax: false },
+            'NBF2-48GH-71JK': { modelId: 'nb-f2-pro', unlockMax: false },
+            'NBE2-27LZ-59XC': { modelId: 'nb-e2-pro', unlockMax: false },
+            'E3NB-34DF-61GH': { modelId: 'nb-e3', unlockMax: false },
+            'E3PR-81JK-45WQ': { modelId: 'nb-e3-pro', unlockMax: false },
+            'NVGT-19AZ-53SX': { modelId: 'nv-gt3', unlockMax: false },
+            '80NG-19AZ-53SX': { modelId: 'nv-gt3', unlockMax: true },
+            'NVGP-47DC-82FV': { modelId: 'nv-gt3-pro', unlockMax: false },
+            '80NP-47DC-82FV': { modelId: 'nv-gt3-pro', unlockMax: true },
+            'NVGM-63GB-90HN': { modelId: 'nv-gt3-max', unlockMax: false },
+            '80NM-63GB-90HN': { modelId: 'nv-gt3-max', unlockMax: true },
+            'NVST-28JM-14KL': { modelId: 'nv-st3', unlockMax: false },
+            '80NS-28JM-14KL': { modelId: 'nv-st3', unlockMax: true },
+            'NVSP-75OP-36QR': { modelId: 'nv-st3-pro', unlockMax: false },
+            '80NR-75OP-36QR': { modelId: 'nv-st3-pro', unlockMax: true },
+            'NVS5-88TU-59VW': { modelId: 'nv-st5-pro', unlockMax: false },
+            '80NX-88TU-59VW': { modelId: 'nv-st5-pro', unlockMax: true },
+            'NV5M-94XY-72ZA': { modelId: 'nv-st5-max', unlockMax: false },
+            '80NZ-94XY-72ZA': { modelId: 'nv-st5-max', unlockMax: true }
+        };
+
+        const ADMIN_PASSWORD = 'NvX3#9mK!7pQ@4zR2';
+        const PAGE_LOAD_TIME = Date.now();
+        let secretTapCount = 0;
+        let secretTapLocked = false;
+        let isPermanentAdmin = false;
+
+        const state = {
+            selectedModelId: 'nb-g3',
+            currentFilter: 'all',
+            demoMode: false,
+            unlockedModels: {},
+            features: {
+                zeroStart: false,
+                cruiseControl: false,
+                policeMode: false
+            },
+            policeConfig: {
+                key: 'Linke Bremse',
+                count: '3x',
+                modifier: 'Keine',
+                isStealthLocked: false
+            },
+            customLegalSpeed: 22,
+            modeSpeeds: { ECO: 20, D: 32, S: 45 },
+            gearColors: { ECO: '#22c55e', D: '#38bdf8', S: '#ef4444' },
+            activeDisplayGear: 'S',
+            simGear: 'S',
+            selectedRegion: 'US',
+            currentSpeed: 0,
+            throttle: 0,
+            isFlashing: false,
+            tftTheme: 'red',
+            tftCustomColor: '#dc2626',
+            tftDigitStyle: 'cream',
+            tftAnimatedDigits: true,
+            tftBootType: 'text',
+            tftBootValue: 'ninebot'
+        };
+
+        let speedAnimFrame = null;
+        let bootTimeout = null;
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-600 text-emerald-200',
+                error: 'bg-red-950/95 border-red-600 text-red-200',
+                info: 'bg-[#181c24]/95 border-blue-600 text-slate-200'
+            };
+            toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-lg border text-xs font-medium shadow-lg transition-all ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function logConsole(msg, type = 'info') {
+            const box = document.getElementById('sim-console');
+            if (!box) return;
+            const line = document.createElement('div');
+            const colorMap = {
+                success: 'text-emerald-400',
+                error: 'text-red-400',
+                warn: 'text-amber-400',
+                info: 'text-slate-300'
+            };
+            line.className = colorMap[type] || 'text-slate-400';
+            line.textContent = msg;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function clearConsole() {
+            const box = document.getElementById('sim-console');
+            if (box) box.innerHTML = '<div>[SYS] Log geleert.</div>';
+        }
+
+        // Permanent Admin & 5x Tap Trigger at Start
+        function initPermanentAdminState() {
+            try {
+                if (localStorage.getItem('novox3_admin_unlocked') === '1') {
+                    isPermanentAdmin = true;
+                    const toggleBtn = document.getElementById('permanent-admin-toggle');
+                    if (toggleBtn) toggleBtn.classList.remove('hidden');
+                }
+            } catch (e) {}
+        }
+
+        function handleSecretLogoTap() {
+            if (isPermanentAdmin) {
+                toggleSavedAdminMenu();
+                return;
+            }
+            if (secretTapLocked || (Date.now() - PAGE_LOAD_TIME > 12000)) {
+                secretTapLocked = true;
+                return;
+            }
+            secretTapCount++;
+            if (secretTapCount >= 5) {
+                secretTapLocked = true;
+                secretTapCount = 0;
+                openAdminModal();
+            }
+        }
+
+        function toggleSavedAdminMenu() {
+            if (!isPermanentAdmin) return;
+            const modal = document.getElementById('admin-modal');
+            const toggleBtn = document.getElementById('permanent-admin-toggle');
+            if (modal.classList.contains('hidden')) {
+                openAdminModal();
+                if (toggleBtn) {
+                    toggleBtn.textContent = 'ADMIN: AN';
+                    toggleBtn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/90 border border-emerald-600 text-emerald-300 transition';
+                }
+            } else {
+                closeAdminModal();
+            }
+        }
+
+        function openAdminModal() {
+            const modal = document.getElementById('admin-modal');
+            const loginBox = document.getElementById('admin-login-box');
+            const genBox = document.getElementById('admin-generator-box');
+            const select = document.getElementById('admin-model-select');
+
+            select.innerHTML = SCOOTER_MODELS.map(m => `<option value="${m.id}">${m.name} (${m.codePrefix})</option>`).join('');
+            select.value = state.selectedModelId;
+            updateAdminUnlockOptionLabel();
+
+            if (isPermanentAdmin) {
+                loginBox.classList.add('hidden');
+                genBox.classList.remove('hidden');
+            } else {
+                loginBox.classList.remove('hidden');
+                genBox.classList.add('hidden');
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeAdminModal() {
+            document.getElementById('admin-modal').classList.add('hidden');
+            const toggleBtn = document.getElementById('permanent-admin-toggle');
+            if (toggleBtn && isPermanentAdmin) {
+                toggleBtn.textContent = 'ADMIN: AUS';
+                toggleBtn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-700/70 text-amber-300 transition';
+            }
+        }
+
+        function unlockAdminPanel() {
+            const pw = document.getElementById('admin-password-input').value;
+            if (pw === ADMIN_PASSWORD) {
+                isPermanentAdmin = true;
+                try {
+                    localStorage.setItem('novox3_admin_unlocked', '1');
+                } catch (e) {}
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-generator-box').classList.remove('hidden');
+                const toggleBtn = document.getElementById('permanent-admin-toggle');
+                if (toggleBtn) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = 'ADMIN: AN';
+                }
+                showToast('Admin-Modus entsperrt & dauerhaft gespeichert!', 'success');
+            } else {
+                showToast('Falsches Admin-Passwort!', 'error');
+            }
+        }
+
+        function logoutPermanentAdmin() {
+            isPermanentAdmin = false;
+            try {
+                localStorage.removeItem('novox3_admin_unlocked');
+            } catch (e) {}
+            const toggleBtn = document.getElementById('permanent-admin-toggle');
+            if (toggleBtn) toggleBtn.classList.add('hidden');
+            closeAdminModal();
+            showToast('Admin-Zugang abgemeldet.', 'info');
+        }
+
+        function updateAdminUnlockOptionLabel() {
+            const modelId = document.getElementById('admin-model-select').value;
+            const model = SCOOTER_MODELS.find(m => m.id === modelId);
+            const titleEl = document.getElementById('admin-unlock-file-title');
+            const subEl = document.getElementById('admin-unlock-file-sub');
+            if (!model) return;
+            if (model.brand === 'navee') {
+                titleEl.textContent = '80 km/h Datei (NAVEE V-Max)';
+                subEl.textContent = 'Für alle NAVEE Modelle (Maximal 80 km/h)';
+            } else {
+                titleEl.textContent = '127 km/h Datei (Ninebot V-Max)';
+                subEl.textContent = 'Nur für Ninebot F3/Pro, MAX G3 & ZT3 Pro (Anzeige 99)';
+            }
+        }
+
+        function computeKeyChecksum(prefix, randPart, isUnlock) {
+            const salt = isUnlock ? 'NX3_MAX_FILE_2026' : 'NX3_STD_KEY_2026';
+            const raw = `${prefix}-${randPart}-${salt}`;
+            let hash = 0;
+            for (let i = 0; i < raw.length; i++) {
+                hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+                hash |= 0;
+            }
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let out = '';
+            let val = Math.abs(hash);
+            for (let i = 0; i < 4; i++) {
+                out += alphabet[val % alphabet.length];
+                val = Math.floor(val / alphabet.length) + (i * 7 + 3);
+            }
+            return out;
+        }
+
+        function generateCustomerKey() {
+            const modelId = document.getElementById('admin-model-select').value;
+            const isUnlockRequested = document.getElementById('admin-127-file-check').checked;
+            const model = SCOOTER_MODELS.find(m => m.id === modelId);
+            const supportsNinebot127 = ['nb-g3', 'nb-f3', 'nb-f3-pro', 'nb-zt3-pro-old'].includes(modelId);
+            const supportsNavee80 = model && model.brand === 'navee';
+
+            if (isUnlockRequested && !supportsNinebot127 && !supportsNavee80) {
+                showToast('Für dieses Ninebot-Modell gibt es keine 127 km/h Datei!', 'error');
+                return;
+            }
+
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let randPart = '';
+            for (let i = 0; i < 4; i++) {
+                randPart += chars[Math.floor(Math.random() * chars.length)];
+            }
+            const tag = supportsNavee80 ? '80N' : '127';
+            const sigPart = computeKeyChecksum(isUnlockRequested ? `${model.codePrefix}${tag}` : model.codePrefix, randPart, isUnlockRequested);
+            const fullKey = isUnlockRequested ? `${model.codePrefix}-${tag}${randPart[0]}-${sigPart}` : `${model.codePrefix}-${randPart}-${sigPart}`;
+
+            document.getElementById('generated-key-text').textContent = fullKey;
+            document.getElementById('generated-key-result').classList.remove('hidden');
+            showToast(`Code für ${model.name} generiert!`, 'success');
+        }
+
+        function copyGeneratedKey() {
+            const keyText = document.getElementById('generated-key-text').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = keyText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Lizenzcode kopiert!', 'success');
+        }
+
+        function validateDynamicLicenseKey(key) {
+            if (LICENSE_DATABASE[key]) return LICENSE_DATABASE[key];
+            const parts = key.split('-');
+            if (parts.length !== 3) return null;
+            const [prefix, midPart, sigPart] = parts;
+            const model = SCOOTER_MODELS.find(m => m.codePrefix === prefix);
+            if (!model) return null;
+
+            if (midPart.startsWith('127') && ['nb-g3', 'nb-f3', 'nb-f3-pro', 'nb-zt3-pro-old'].includes(model.id)) {
+                return { modelId: model.id, unlockMax: true };
+            }
+            if (midPart.startsWith('80N') && model.brand === 'navee') {
+                return { modelId: model.id, unlockMax: true };
+            }
+            if (computeKeyChecksum(prefix, midPart, false) === sigPart) {
+                return { modelId: model.id, unlockMax: false };
+            }
+            return null;
+        }
+
+        // Model Rendering & Selection
+        function filterModels(brand) {
+            state.currentFilter = brand;
+            ['all', 'ninebot', 'navee'].forEach(b => {
+                const btn = document.getElementById(`tab-${b}`);
+                if (btn) {
+                    btn.className = b === brand
+                        ? 'py-1.5 rounded-md bg-blue-600 text-white transition'
+                        : 'py-1.5 rounded-md text-slate-400 hover:text-white transition';
+                }
+            });
+            renderModelsGrid();
+        }
+
+        function renderModelsGrid() {
+            const grid = document.getElementById('models-grid');
+            if (!grid) return;
+            const filtered = SCOOTER_MODELS.filter(m => state.currentFilter === 'all' || m.brand === state.currentFilter);
+
+            grid.innerHTML = filtered.map(model => {
+                const isSelected = model.id === state.selectedModelId;
+                const isUnlocked = Boolean(state.unlockedModels[model.id]) || state.demoMode;
+                return `
+                    <button type="button" onclick="selectModel('${model.id}')" class="w-full text-left p-3 rounded-lg border transition flex items-center justify-between gap-2 ${isSelected ? 'bg-blue-950/35 border-blue-500 text-white' : 'bg-[#101216] border-[#222732] text-slate-300 hover:border-[#343c4d]'}">
+                        <div>
+                            <div class="text-xs sm:text-sm font-bold leading-snug">${model.name}</div>
+                            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Stock: 22 km/h • US: ${model.usSpeed} km/h</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#181c24] border border-[#2a303d] text-slate-400">${model.tag}</span>
+                            <span class="w-2 h-2 rounded-full ${isUnlocked ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectModel(modelId) {
+            state.selectedModelId = modelId;
+            const model = SCOOTER_MODELS.find(m => m.id === modelId) || SCOOTER_MODELS[0];
+            const unlockEntry = state.unlockedModels[model.id];
+            const isLicenseKeyActive = Boolean(unlockEntry);
+            const isUnlocked = isLicenseKeyActive || state.demoMode;
+
+            const isNinebot127Eligible = ['nb-g3', 'nb-f3', 'nb-f3-pro', 'nb-zt3-pro-old'].includes(model.id);
+            const isNaveeModel = model.brand === 'navee';
+
+            const is127Unlocked = !isNaveeModel && isNinebot127Eligible && (Boolean(unlockEntry && unlockEntry.unlockMax) || state.demoMode);
+            const is80Unlocked = isNaveeModel && (Boolean(unlockEntry && unlockEntry.unlockMax) || state.demoMode);
+            const maxAllowedSpeed = is80Unlocked ? 80 : (is127Unlocked ? 127 : model.usSpeed);
+
+            const isTftModel = ['nb-g3', 'nb-f3', 'nb-f3-pro', 'nb-gt3'].includes(model.id);
+            const isZt3Model = model.id === 'nb-zt3-pro-old';
+            const isE3Model = ['nb-e3', 'nb-e3-pro'].includes(model.id);
+            const isNaveeGt3 = ['nv-gt3', 'nv-gt3-pro', 'nv-gt3-max'].includes(model.id);
+            const isNaveeSt3 = ['nv-st3', 'nv-st3-pro'].includes(model.id);
+            const isNaveeSt5 = ['nv-st5-pro', 'nv-st5-max'].includes(model.id);
+
+            const globalBtn = document.getElementById('reg-btn-GLOBAL');
+            if (globalBtn) {
+                globalBtn.textContent = isNaveeModel ? 'OPEN 80' : (isNinebot127Eligible ? 'GLOBAL 127' : 'GLOBAL');
+            }
+
+            const ecoSlider = document.getElementById('mode-slider-eco');
+            const dSlider = document.getElementById('mode-slider-d');
+            const sSlider = document.getElementById('mode-slider-s');
+            if (ecoSlider && dSlider && sSlider) {
+                ecoSlider.max = maxAllowedSpeed;
+                dSlider.max = maxAllowedSpeed;
+                sSlider.max = maxAllowedSpeed;
+            }
+
+            state.modeSpeeds.S = Math.min(maxAllowedSpeed, Math.max(20, state.modeSpeeds.S || model.usSpeed));
+            if (state.modeSpeeds.S === 45 && model.usSpeed !== 45 && !is127Unlocked && !is80Unlocked) {
+                state.modeSpeeds.S = model.usSpeed;
+            }
+            state.modeSpeeds.D = Math.min(state.modeSpeeds.S, Math.max(15, Math.round(state.modeSpeeds.S * 0.72)));
+            state.modeSpeeds.ECO = Math.min(state.modeSpeeds.D, Math.max(10, Math.round(state.modeSpeeds.S * 0.45)));
+            syncModeSlidersUI();
+
+            // Toggle Display Containers
+            const stdDash = document.getElementById('standard-speedo-container');
+            const tftDash = document.getElementById('tft-g3-display-container');
+            const zt3Dash = document.getElementById('zt3-display-container');
+            const e3Dash = document.getElementById('e3-display-container');
+            const nvGt3Dash = document.getElementById('navee-gt3-display-container');
+            const nvSt3Dash = document.getElementById('navee-st3-display-container');
+            const nvSt5Dash = document.getElementById('navee-st5-display-container');
+            const dashTitle = document.getElementById('dashboard-preview-title');
+
+            [stdDash, tftDash, zt3Dash, e3Dash, nvGt3Dash, nvSt3Dash, nvSt5Dash].forEach(el => {
+                if (el) el.classList.add('hidden');
+            });
+
+            document.getElementById('tft-boot-symbol-controls').classList.toggle('hidden', !isTftModel);
+
+            if (isTftModel) {
+                tftDash.classList.remove('hidden');
+                dashTitle.textContent = `${model.name} TFT-Display`;
+                updateTftAppearance();
+            } else if (isZt3Model) {
+                zt3Dash.classList.remove('hidden');
+                dashTitle.textContent = `Ninebot ZT3 Pro Display`;
+                document.getElementById('zt3-127-tag').classList.toggle('hidden', !is127Unlocked);
+                updateUniversalDisplayTheme();
+            } else if (isE3Model) {
+                e3Dash.classList.remove('hidden');
+                dashTitle.textContent = `${model.name} LED-Display`;
+                updateUniversalDisplayTheme();
+            } else if (isNaveeGt3) {
+                nvGt3Dash.classList.remove('hidden');
+                dashTitle.textContent = `${model.name} Display`;
+                document.getElementById('nvgt3-80-tag').classList.toggle('hidden', !is80Unlocked);
+                updateUniversalDisplayTheme();
+            } else if (isNaveeSt3) {
+                nvSt3Dash.classList.remove('hidden');
+                dashTitle.textContent = `${model.name} Display`;
+                document.getElementById('nvst3-80-tag').classList.toggle('hidden', !is80Unlocked);
+                updateUniversalDisplayTheme();
+            } else if (isNaveeSt5) {
+                nvSt5Dash.classList.remove('hidden');
+                dashTitle.textContent = `${model.name} TFT-Display`;
+                document.getElementById('nvst5-80-badge').classList.toggle('hidden', !is80Unlocked);
+                updateUniversalDisplayTheme();
+            } else {
+                stdDash.classList.remove('hidden');
+                dashTitle.textContent = `${model.name} Tacho`;
+                drawSpeedometerCanvas(state.currentSpeed);
+            }
+
+            document.getElementById('selected-model-title').textContent = model.name;
+            document.getElementById('selected-de-speed').textContent = `22 km/h`;
+            document.getElementById('selected-us-speed').textContent = is80Unlocked
+                ? `80 km/h (FILE)`
+                : (is127Unlocked ? `127 km/h (FILE)` : `${model.usSpeed} km/h`);
+            document.getElementById('card-de-speed').textContent = state.customLegalSpeed;
+            document.getElementById('legal-slider-val').textContent = `${state.customLegalSpeed} km/h`;
+            document.getElementById('legal-speed-slider').value = state.customLegalSpeed;
+
+            const badge = document.getElementById('license-status-badge');
+            const unlockedArea = document.getElementById('license-unlocked-area');
+            const lockOverlay = document.getElementById('tuning-lock-overlay');
+
+            if (isUnlocked) {
+                const isDemoOnly = state.demoMode && !isLicenseKeyActive;
+                const fileBadgeText = is80Unlocked ? '80 KM/H FILE AKTIV' : (is127Unlocked ? '127 KM/H FILE AKTIV' : 'AKTIVIERT');
+                badge.textContent = isDemoOnly ? 'DEMO-MODUS' : fileBadgeText;
+                badge.className = isDemoOnly
+                    ? 'px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-amber-950/60 text-amber-300 border border-amber-800/60'
+                    : 'px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60';
+                unlockedArea.classList.remove('hidden');
+                document.getElementById('unlocked-title-text').textContent = isDemoOnly
+                    ? 'Demo-Modus aktiv (Ohne Lizenzcode)'
+                    : (is80Unlocked ? '80 km/h NAVEE Datei freigeschaltet!' : (is127Unlocked ? '127 km/h Spezial-Datei freigeschaltet!' : 'Lizenz verifiziert & aktiv'));
+                document.getElementById('active-key-display').textContent = isDemoOnly
+                    ? 'Alle Modelle frei wählbar'
+                    : `KEY: ${unlockEntry.key}`;
+                document.getElementById('unlocked-badge-tag').textContent = isDemoOnly ? 'DEMO' : (is80Unlocked ? '80 KM/H' : (is127Unlocked ? '127 KM/H' : 'VERIFIED'));
+                lockOverlay.classList.add('hidden');
+            } else {
+                badge.textContent = 'GESPERRT';
+                badge.className = 'px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-red-950/60 text-red-400 border border-red-900/60';
+                unlockedArea.classList.add('hidden');
+                lockOverlay.classList.remove('hidden');
+            }
+
+            document.getElementById('demo-throttle-section').classList.toggle('hidden', !state.demoMode);
+            renderModelsGrid();
+            updateSimTargetDisplay();
+            updateDisplaySpeedReadout(state.currentSpeed);
+        }
+
+        function syncModeSlidersUI() {
+            ['ECO', 'D', 'S'].forEach(gear => {
+                const lower = gear.toLowerCase();
+                const slider = document.getElementById(`mode-slider-${lower}`);
+                const valEl = document.getElementById(`mode-val-${lower}`);
+                const tagEl = document.getElementById(`gear-speed-tag-${gear}`);
+                if (slider) slider.value = state.modeSpeeds[gear];
+                if (valEl) valEl.textContent = `${state.modeSpeeds[gear]} km/h`;
+                if (tagEl) tagEl.textContent = `${state.modeSpeeds[gear]} km/h`;
+            });
+            document.getElementById('card-us-speed').textContent = state.modeSpeeds.S;
+        }
+
+        function onLegalSpeedChange(val) {
+            state.customLegalSpeed = parseInt(val, 10);
+            document.getElementById('card-de-speed').textContent = state.customLegalSpeed;
+            document.getElementById('legal-slider-val').textContent = `${state.customLegalSpeed} km/h`;
+            updateSimTargetDisplay();
+        }
+
+        function onModeSpeedChange(gear, val) {
+            const num = parseInt(val, 10);
+            state.modeSpeeds[gear] = num;
+            syncModeSlidersUI();
+            updateSimTargetDisplay();
+        }
+
+        function applyRegionChange(regionCode) {
+            const model = SCOOTER_MODELS.find(m => m.id === state.selectedModelId) || SCOOTER_MODELS[0];
+            const unlockEntry = state.unlockedModels[model.id];
+            const isNavee = model.brand === 'navee';
+            const isNinebot127Eligible = ['nb-g3', 'nb-f3', 'nb-f3-pro', 'nb-zt3-pro-old'].includes(model.id);
+            const hasSpecialUnlock = Boolean(unlockEntry && unlockEntry.unlockMax) || state.demoMode;
+            const maxSliderCap = isNavee
+                ? ((regionCode === 'GLOBAL' || hasSpecialUnlock) ? 80 : model.usSpeed)
+                : ((isNinebot127Eligible && (regionCode === 'GLOBAL' || hasSpecialUnlock)) ? 127 : model.usSpeed);
+
+            state.selectedRegion = regionCode;
+            ['DE', 'EU', 'US', 'GLOBAL'].forEach(r => {
+                const btn = document.getElementById(`reg-btn-${r}`);
+                if (btn) {
+                    btn.className = r === regionCode
+                        ? 'py-1.5 rounded bg-blue-950/90 border border-blue-600 text-blue-300 font-bold transition'
+                        : 'py-1.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400 hover:text-white transition';
+                }
+            });
+
+            const ecoSlider = document.getElementById('mode-slider-eco');
+            const dSlider = document.getElementById('mode-slider-d');
+            const sSlider = document.getElementById('mode-slider-s');
+            if (ecoSlider && dSlider && sSlider) {
+                ecoSlider.max = maxSliderCap;
+                dSlider.max = maxSliderCap;
+                sSlider.max = maxSliderCap;
+            }
+
+            let targetS = model.usSpeed;
+            let targetD = Math.round(model.usSpeed * 0.72);
+            let targetEco = Math.round(model.usSpeed * 0.45);
+            let regionLabel = 'US (N4G)';
+
+            if (regionCode === 'DE') {
+                targetS = 20;
+                targetD = 18;
+                targetEco = 15;
+                regionLabel = 'DE (ABE 20)';
+            } else if (regionCode === 'EU') {
+                targetS = 25;
+                targetD = 20;
+                targetEco = 15;
+                regionLabel = 'EU (25)';
+            } else if (regionCode === 'US') {
+                targetS = model.usSpeed;
+                targetD = Math.round(model.usSpeed * 0.72);
+                targetEco = Math.round(model.usSpeed * 0.45);
+                regionLabel = 'US (N4G)';
+            } else if (regionCode === 'GLOBAL') {
+                if (isNavee) {
+                    targetS = 80;
+                    targetD = 45;
+                    targetEco = 25;
+                    regionLabel = 'OPEN (80)';
+                } else if (isNinebot127Eligible) {
+                    targetS = 127;
+                    targetD = 65;
+                    targetEco = 30;
+                    regionLabel = 'GLOBAL (127)';
+                } else {
+                    targetS = model.usSpeed;
+                    regionLabel = 'GLOBAL';
+                }
+            }
+
+            state.modeSpeeds = { ECO: targetEco, D: targetD, S: targetS };
+            syncModeSlidersUI();
+            document.getElementById('active-region-label').textContent = `Region: ${regionLabel}`;
+            updateSimTargetDisplay();
+            showToast(`Region auf ${regionLabel} gesetzt`, 'info');
+        }
+
+        // License Verification
+        function verifyLicenseKey() {
+            const input = document.getElementById('license-key-input');
+            const enteredKey = input.value.trim().toUpperCase();
+            if (!enteredKey) {
+                showToast('Bitte einen Lizenzcode eingeben!', 'error');
+                return;
+            }
+            const licenseData = validateDynamicLicenseKey(enteredKey);
+            if (!licenseData) {
+                showToast('Ungültiger Lizenzcode!', 'error');
+                logConsole(`[ERR] Lizenzcode ${enteredKey} ungültig.`, 'error');
+                return;
+            }
+            const model = SCOOTER_MODELS.find(m => m.id === state.selectedModelId);
+            if (licenseData.modelId !== model.id) {
+                const targetModel = SCOOTER_MODELS.find(m => m.id === licenseData.modelId);
+                showToast(`Dieser Code gehört zum ${targetModel ? targetModel.name : 'anderen Modell'}!`, 'error');
+                return;
+            }
+
+            state.unlockedModels[model.id] = { key: enteredKey, unlockMax: licenseData.unlockMax };
+            if (licenseData.unlockMax) {
+                const speedLabel = model.brand === 'navee' ? '80 km/h NAVEE' : '127 km/h Ninebot';
+                showToast(`${speedLabel} Datei für ${model.name} aktiviert!`, 'success');
+                logConsole(`[OK] ${speedLabel} File (${enteredKey}) für ${model.name} freigeschaltet.`, 'success');
+            } else {
+                showToast(`Lizenz für ${model.name} freigeschaltet!`, 'success');
+                logConsole(`[OK] Lizenz ${enteredKey} für ${model.name} aktiviert.`, 'success');
+            }
+            input.value = '';
+            selectModel(model.id);
+        }
+
+        // Demo Mode
+        function toggleDemoMode() {
+            state.demoMode = !state.demoMode;
+            const btn = document.getElementById('demo-mode-btn');
+            if (state.demoMode) {
+                btn.textContent = 'DEMO: ON';
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border border-amber-600/80 bg-amber-950/60 text-amber-300 transition';
+                showToast('Demo-Modus aktiviert (Alle Modelle & Gashebel-Test frei)', 'info');
+                logConsole('[DEMO] Demo-Modus aktiviert.', 'warn');
+            } else {
+                btn.textContent = 'DEMO: OFF';
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border border-[#2e3543] bg-[#1a1e26] text-slate-300 hover:text-white transition';
+                state.throttle = 0;
+                document.getElementById('throttle-slider').value = 0;
+                document.getElementById('throttle-pct').textContent = '0%';
+                animateSpeedTo(0);
+                showToast('Demo-Modus beendet.', 'info');
+            }
+            selectModel(state.selectedModelId);
+        }
+
+        // Display Customization & Gears
+        function toggleFeatureFlag(featKey) {
+            state.features[featKey] = !state.features[featKey];
+            const isOn = state.features[featKey];
+            const btn = document.getElementById(`feat-btn-${featKey}`);
+            const badge = document.getElementById(`feat-badge-${featKey}`);
+
+            if (btn && badge) {
+                if (isOn) {
+                    btn.className = 'p-2.5 rounded-lg bg-blue-950/35 border border-blue-500 text-left transition flex items-center justify-between';
+                    badge.textContent = 'AN';
+                    badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-600 text-white';
+                } else {
+                    btn.className = 'p-2.5 rounded-lg bg-[#14171f] border border-[#262b38] text-left transition flex items-center justify-between';
+                    badge.textContent = 'AUS';
+                    badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#1c202b] text-slate-400';
+                }
+            }
+
+            if (featKey === 'policeMode') {
+                const configBox = document.getElementById('police-mode-config-box');
+                if (configBox) configBox.classList.toggle('hidden', !isOn);
+                if (!isOn) {
+                    state.policeConfig.isStealthLocked = false;
+                    updatePoliceLockBadge();
+                    updateSimTargetDisplay();
+                } else {
+                    updatePoliceComboPreview();
+                }
+            }
+
+            const names = {
+                zeroStart: 'Zero Start',
+                cruiseControl: 'Cruise Control',
+                policeMode: 'Police Mode'
+            };
+            showToast(`${names[featKey]}: ${isOn ? 'AKTIVIERT' : 'DEAKTIVIERT'}`, 'info');
+            logConsole(`[CFG] ${names[featKey]} -> ${isOn ? 'ON' : 'OFF'}`, 'info');
+        }
+
+        function updatePoliceComboPreview() {
+            const keyVal = document.getElementById('police-key-input').value;
+            const countVal = document.getElementById('police-count-input').value;
+            const modVal = document.getElementById('police-modifier-input').value;
+            state.policeConfig.key = keyVal;
+            state.policeConfig.count = countVal;
+            state.policeConfig.modifier = modVal;
+
+            const comboStr = modVal === 'Keine' ? `${countVal} ${keyVal}` : `${countVal} ${keyVal} ${modVal}`;
+            const disp = document.getElementById('police-combo-display');
+            if (disp) disp.textContent = comboStr;
+        }
+
+        function updatePoliceLockBadge() {
+            const badge = document.getElementById('police-lock-state-badge');
+            if (!badge) return;
+            if (state.policeConfig.isStealthLocked) {
+                badge.textContent = 'POLICE LOCK (20 KM/H)';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-950/90 border border-red-600 text-red-300';
+            } else {
+                badge.textContent = 'TUNING OFFEN';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/80 border border-emerald-700 text-emerald-300';
+            }
+        }
+
+        function simulatePoliceTrigger() {
+            if (!state.features.policeMode) return;
+            state.policeConfig.isStealthLocked = !state.policeConfig.isStealthLocked;
+            updatePoliceLockBadge();
+            updateSimTargetDisplay();
+
+            const comboStr = document.getElementById('police-combo-display').textContent;
+            if (state.policeConfig.isStealthLocked) {
+                showToast(`Kombi [${comboStr}] erkannt -> Police Mode aktiv (20 km/h)!`, 'info');
+                logConsole(`[POLICE] Kombi "${comboStr}" ausgeführt -> Speed auf 20 km/h gedrosselt.`, 'warn');
+            } else {
+                showToast(`Kombi [${comboStr}] erkannt -> Volle Tuning-Leistung frei!`, 'success');
+                logConsole(`[POLICE] Kombi "${comboStr}" ausgeführt -> Tuning wieder entsperrt.`, 'success');
+            }
+            if (state.throttle > 0) {
+                onThrottleInput(state.throttle);
+            }
+        }
+
+        function setActiveDisplayGear(gear) {
+            state.activeDisplayGear = gear;
+            state.simGear = gear;
+            ['ECO', 'D', 'S'].forEach(g => {
+                const btn = document.getElementById(`gear-btn-${g}`);
+                if (btn) {
+                    btn.style.borderColor = g === gear ? state.gearColors[g] : '#2d3444';
+                    btn.style.color = g === gear ? state.gearColors[g] : '#94a3b8';
+                }
+            });
+            document.getElementById('live-mode-badge').textContent = `MODE: ${gear}`;
+            updateTftAppearance();
+            updateUniversalDisplayTheme();
+            updateSimTargetDisplay();
+        }
+
+        function setGearColor(gear, color) {
+            state.gearColors[gear] = color;
+            setActiveDisplayGear(state.activeDisplayGear);
+        }
+
+        function setTftTheme(theme) {
+            state.tftTheme = theme;
+            updateTftAppearance();
+            updateUniversalDisplayTheme();
+        }
+
+        function setTftCustomColor(color) {
+            state.tftTheme = 'custom';
+            state.tftCustomColor = color;
+            updateTftAppearance();
+            updateUniversalDisplayTheme();
+        }
+
+        function setTftDigitStyle(style) {
+            state.tftDigitStyle = style;
+            updateTftAppearance();
+            updateUniversalDisplayTheme();
+        }
+
+        function toggleTftAnimatedDigits() {
+            state.tftAnimatedDigits = !state.tftAnimatedDigits;
+            const btn = document.getElementById('tft-anim-digits-btn');
+            btn.textContent = `Bewegende Zahlen: ${state.tftAnimatedDigits ? 'AN' : 'AUS'}`;
+            const els = [
+                document.getElementById('tft-speed-value'),
+                document.getElementById('zt3-speed-value'),
+                document.getElementById('e3-speed-value'),
+                document.getElementById('nvgt3-speed-value'),
+                document.getElementById('nvst3-speed-value'),
+                document.getElementById('nvst5-speed-value')
+            ];
+            els.forEach(el => {
+                if (!el) return;
+                if (state.tftAnimatedDigits) el.classList.add('digit-animated-idle');
+                else el.classList.remove('digit-animated-idle');
+            });
+        }
+
+        function getActiveAccentColor() {
+            const map = {
+                red: '#dc2626',
+                cyan: '#06b6d4',
+                green: '#10b981',
+                purple: '#9333ea',
+                galaxy: '#8b5cf6',
+                duotone: '#3b82f6',
+                custom: state.tftCustomColor
+            };
+            return map[state.tftTheme] || '#dc2626';
+        }
+
+        function applyDigitClassToElement(el, defaultColor) {
+            if (!el) return;
+            el.classList.remove('text-gradient-galaxy', 'text-gradient-duo-rb', 'text-gradient-fire', 'text-gradient-ice');
+            el.style.color = '';
+            if (state.tftDigitStyle === 'galaxy') {
+                el.classList.add('text-gradient-galaxy');
+            } else if (state.tftDigitStyle === 'duo-rb') {
+                el.classList.add('text-gradient-duo-rb');
+            } else if (state.tftDigitStyle === 'fire') {
+                el.classList.add('text-gradient-fire');
+            } else if (state.tftDigitStyle === 'ice') {
+                el.classList.add('text-gradient-ice');
+            } else {
+                el.style.color = defaultColor;
+            }
+        }
+
+        function updateTftAppearance() {
+            const rangeCard = document.getElementById('tft-range-card');
+            const shell = document.getElementById('tft-screen-shell');
+            const speedEl = document.getElementById('tft-speed-value');
+
+            if (rangeCard && shell) {
+                rangeCard.classList.remove('bg-galaxy-space');
+                shell.classList.remove('bg-galaxy-space');
+                rangeCard.style.background = '';
+
+                if (state.tftTheme === 'galaxy') {
+                    rangeCard.classList.add('bg-galaxy-space');
+                    shell.classList.add('bg-galaxy-space');
+                } else if (state.tftTheme === 'duotone') {
+                    rangeCard.style.background = 'linear-gradient(135deg, #dc2626 0%, #2563eb 100%)';
+                } else {
+                    rangeCard.style.background = getActiveAccentColor();
+                }
+            }
+
+            applyDigitClassToElement(speedEl, '#f3f6d6');
+
+            // ECO / D / S indicators
+            ['ECO', 'D', 'S'].forEach(g => {
+                const ind = document.getElementById(`tft-ind-${g.toLowerCase()}`);
+                if (!ind) return;
+                if (state.activeDisplayGear === g) {
+                    ind.style.color = state.gearColors[g];
+                    ind.style.transform = 'scale(1.15)';
+                } else {
+                    ind.style.color = '#475569';
+                    ind.style.transform = 'scale(1)';
+                }
+            });
+        }
+
+        function updateUniversalDisplayTheme() {
+            const accent = getActiveAccentColor();
+            const activeGear = state.activeDisplayGear;
+            const gearColor = state.gearColors[activeGear] || accent;
+
+            // ZT3 Pro
+            const zt3Shell = document.getElementById('zt3-screen-shell');
+            const zt3Speed = document.getElementById('zt3-speed-value');
+            const zt3Mode = document.getElementById('zt3-mode-label');
+            const zt3Bar = document.getElementById('zt3-bat-bar');
+            const zt3L = document.getElementById('zt3-bracket-left');
+            const zt3R = document.getElementById('zt3-bracket-right');
+            if (zt3Shell) {
+                zt3Shell.classList.toggle('bg-galaxy-space', state.tftTheme === 'galaxy');
+                applyDigitClassToElement(zt3Speed, accent);
+                if (zt3Mode) {
+                    zt3Mode.textContent = activeGear;
+                    zt3Mode.style.color = gearColor;
+                    zt3Mode.style.borderColor = gearColor;
+                }
+                if (zt3Bar) zt3Bar.style.background = state.tftTheme === 'duotone' ? 'linear-gradient(90deg, #dc2626, #2563eb)' : accent;
+                if (zt3L) zt3L.style.borderColor = accent;
+                if (zt3R) zt3R.style.borderColor = accent;
+            }
+
+            // E3 / E3 Pro
+            const e3Shell = document.getElementById('e3-screen-shell');
+            const e3Speed = document.getElementById('e3-speed-value');
+            const e3Mode = document.getElementById('e3-mode-badge');
+            const e3L = document.getElementById('e3-bracket-left');
+            const e3R = document.getElementById('e3-bracket-right');
+            if (e3Shell) {
+                e3Shell.classList.toggle('bg-galaxy-space', state.tftTheme === 'galaxy');
+                applyDigitClassToElement(e3Speed, accent);
+                if (e3Mode) {
+                    e3Mode.textContent = activeGear;
+                    e3Mode.style.color = gearColor;
+                }
+                if (e3L) e3L.style.borderColor = accent;
+                if (e3R) e3R.style.borderColor = accent;
+                document.querySelectorAll('.e3-bat-seg').forEach(seg => {
+                    seg.style.backgroundColor = accent;
+                });
+            }
+
+            // NAVEE GT3
+            const nvGt3Shell = document.getElementById('nvgt3-screen-shell');
+            const nvGt3Speed = document.getElementById('nvgt3-speed-value');
+            const nvGt3Dot = document.getElementById('nvgt3-mode-dot');
+            if (nvGt3Shell) {
+                nvGt3Shell.classList.toggle('bg-galaxy-space', state.tftTheme === 'galaxy');
+                applyDigitClassToElement(nvGt3Speed, '#ffffff');
+                if (nvGt3Dot) {
+                    nvGt3Dot.textContent = activeGear;
+                    nvGt3Dot.style.backgroundColor = gearColor;
+                }
+                document.querySelectorAll('.nvgt3-bat-block').forEach(b => {
+                    b.style.backgroundColor = state.tftTheme === 'red' ? '#ffffff' : accent;
+                });
+            }
+
+            // NAVEE ST3
+            const nvSt3Shell = document.getElementById('nvst3-screen-shell');
+            const nvSt3Speed = document.getElementById('nvst3-speed-value');
+            const nvSt3Badge = document.getElementById('nvst3-mode-badge');
+            if (nvSt3Shell) {
+                nvSt3Shell.classList.toggle('bg-galaxy-space', state.tftTheme === 'galaxy');
+                applyDigitClassToElement(nvSt3Speed, '#ffffff');
+                if (nvSt3Badge) {
+                    nvSt3Badge.textContent = activeGear;
+                    nvSt3Badge.style.backgroundColor = gearColor;
+                }
+                document.querySelectorAll('.nvst3-bat-block').forEach(b => {
+                    b.style.backgroundColor = state.tftTheme === 'red' ? '#ffffff' : accent;
+                });
+            }
+
+            // NAVEE ST5
+            const nvSt5Shell = document.getElementById('nvst5-screen-shell');
+            const nvSt5Speed = document.getElementById('nvst5-speed-value');
+            const nvSt5Ring = document.getElementById('nvst5-center-ring');
+            const nvSt5Mode = document.getElementById('nvst5-mode-letter');
+            if (nvSt5Shell) {
+                nvSt5Shell.classList.toggle('bg-galaxy-space', state.tftTheme === 'galaxy');
+                applyDigitClassToElement(nvSt5Speed, '#ffffff');
+                if (nvSt5Ring) {
+                    nvSt5Ring.style.borderColor = accent;
+                    nvSt5Ring.style.boxShadow = `0 0 20px ${accent}80`;
+                }
+                if (nvSt5Mode) {
+                    nvSt5Mode.textContent = activeGear;
+                    nvSt5Mode.style.color = gearColor;
+                }
+            }
+
+            drawSpeedometerCanvas(state.currentSpeed);
+        }
+
+        // Boot Symbol & Gallery Upload
+        function setTftBootPreset(val) {
+            state.tftBootType = val === 'ninebot' ? 'text' : 'emoji';
+            state.tftBootValue = val;
+            renderTftBottomLogo();
+            triggerTftBootPreview();
+        }
+
+        function handleTftGalleryUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.tftBootType = 'image';
+                state.tftBootValue = e.target.result;
+                renderTftBottomLogo();
+                triggerTftBootPreview();
+                showToast('Eigenes Bild aus Galerie geladen!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderTftBottomLogo() {
+            const slot = document.getElementById('tft-bottom-logo-slot');
+            if (!slot) return;
+            if (state.tftBootType === 'image') {
+                slot.innerHTML = `<img src="${state.tftBootValue}" alt="Boot Logo" class="h-5 max-w-[110px] object-contain rounded">`;
+            } else if (state.tftBootType === 'emoji') {
+                slot.innerHTML = `<span class="text-lg leading-none">${state.tftBootValue}</span>`;
+            } else {
+                slot.innerHTML = `<span class="text-white font-extrabold text-sm tracking-tight">${state.tftBootValue}</span>`;
+            }
+        }
+
+        function triggerTftBootPreview() {
+            const overlay = document.getElementById('tft-boot-overlay');
+            const previewContent = document.getElementById('tft-boot-preview-content');
+            const bootBar = document.getElementById('tft-boot-bar');
+            if (!overlay || !previewContent) return;
+
+            if (state.tftBootType === 'image') {
+                previewContent.innerHTML = `<img src="${state.tftBootValue}" alt="Boot" class="w-20 h-20 object-contain rounded-xl">`;
+            } else if (state.tftBootType === 'emoji') {
+                previewContent.innerHTML = `<span class="text-6xl">${state.tftBootValue}</span>`;
+            } else {
+                previewContent.innerHTML = `<span class="text-white font-extrabold text-2xl tracking-tight">${state.tftBootValue}</span>`;
+            }
+
+            bootBar.style.backgroundColor = getActiveAccentColor();
+            bootBar.classList.remove('boot-bar-anim');
+            void bootBar.offsetWidth;
+            bootBar.classList.add('boot-bar-anim');
+
+            overlay.classList.remove('hidden');
+            if (bootTimeout) clearTimeout(bootTimeout);
+            bootTimeout = setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 1650);
+        }
+
+        // Simulation & Speed Readouts
+        function setSimGear(gear) {
+            state.simGear = gear;
+            if (gear !== 'LEGAL') {
+                state.activeDisplayGear = gear;
+            }
+            ['LEGAL', 'ECO', 'D', 'S'].forEach(g => {
+                const btn = document.getElementById(`sim-gear-${g}`);
+                if (btn) {
+                    btn.className = g === gear
+                        ? 'px-2 py-0.5 rounded bg-blue-600 text-white font-bold'
+                        : 'px-2 py-0.5 rounded bg-[#181b22] border border-[#2a303d] text-slate-400';
+                }
+            });
+            updateTftAppearance();
+            updateUniversalDisplayTheme();
+            updateSimTargetDisplay();
+            if (state.throttle > 0) {
+                onThrottleInput(state.throttle);
+            }
+        }
+
+        function getCurrentSimTargetSpeed() {
+            if (state.features.policeMode && state.policeConfig.isStealthLocked) {
+                return 20;
+            }
+            if (state.simGear === 'LEGAL') return state.customLegalSpeed;
+            return state.modeSpeeds[state.simGear] || state.modeSpeeds.S;
+        }
+
+        function updateSimTargetDisplay() {
+            const target = getCurrentSimTargetSpeed();
+            const el = document.getElementById('sim-target-speed');
+            if (el) {
+                el.textContent = (state.features.policeMode && state.policeConfig.isStealthLocked)
+                    ? `${target} km/h (POLICE LOCK)`
+                    : `${target} km/h`;
+            }
+        }
+
+        function updateSimTargetDisplay() {
+            const target = getCurrentSimTargetSpeed();
+            const el = document.getElementById('sim-target-speed');
+            if (el) el.textContent = `${target} km/h`;
+        }
+
+        function onThrottleInput(val) {
+            state.throttle = parseInt(val, 10);
+            document.getElementById('throttle-pct').textContent = `${state.throttle}%`;
+            const targetMax = getCurrentSimTargetSpeed();
+            const desiredSpeed = Math.round((state.throttle / 100) * targetMax);
+            animateSpeedTo(desiredSpeed);
+        }
+
+        function releaseThrottle() {
+            state.throttle = 0;
+            document.getElementById('throttle-slider').value = 0;
+            document.getElementById('throttle-pct').textContent = '0%';
+            animateSpeedTo(0);
+        }
+
+        function animateSpeedTo(target) {
+            if (speedAnimFrame) cancelAnimationFrame(speedAnimFrame);
+            function step() {
+                const diff = target - state.currentSpeed;
+                if (Math.abs(diff) <= 0.5) {
+                    state.currentSpeed = target;
+                    updateDisplaySpeedReadout(state.currentSpeed);
+                    return;
+                }
+                state.currentSpeed += diff * 0.16;
+                updateDisplaySpeedReadout(Math.round(state.currentSpeed));
+                speedAnimFrame = requestAnimationFrame(step);
+            }
+            speedAnimFrame = requestAnimationFrame(step);
+        }
+
+        function updateDisplaySpeedReadout(speed) {
+            const rounded = Math.max(0, Math.round(speed));
+            const twoDigitCapped = Math.min(99, rounded);
+
+            const tftSpeed = document.getElementById('tft-speed-value');
+            if (tftSpeed) tftSpeed.textContent = rounded;
+
+            const zt3Speed = document.getElementById('zt3-speed-value');
+            if (zt3Speed) zt3Speed.textContent = twoDigitCapped;
+
+            const e3Speed = document.getElementById('e3-speed-value');
+            if (e3Speed) e3Speed.textContent = twoDigitCapped;
+
+            const nvGt3Speed = document.getElementById('nvgt3-speed-value');
+            if (nvGt3Speed) nvGt3Speed.textContent = twoDigitCapped;
+
+            const nvSt3Speed = document.getElementById('nvst3-speed-value');
+            if (nvSt3Speed) nvSt3Speed.textContent = twoDigitCapped;
+
+            const nvSt5Speed = document.getElementById('nvst5-speed-value');
+            if (nvSt5Speed) nvSt5Speed.textContent = rounded;
+
+            drawSpeedometerCanvas(rounded);
+        }
+
+        function drawSpeedometerCanvas(speed) {
+            const canvas = document.getElementById('speedometer-canvas');
+            if (!canvas) return;
+            const parent = canvas.parentElement;
+            if (!parent || parent.offsetParent === null) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = parent.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const cx = rect.width / 2;
+            const cy = rect.height * 0.72;
+            const radius = Math.min(rect.width * 0.4, rect.height * 0.58);
+            const maxScale = Math.max(50, getCurrentSimTargetSpeed());
+
+            ctx.clearRect(0, 0, rect.width, rect.height);
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, Math.PI, 2 * Math.PI);
+            ctx.lineWidth = 12;
+            ctx.strokeStyle = '#1f2430';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            const ratio = Math.min(1, speed / maxScale);
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, Math.PI, Math.PI + ratio * Math.PI);
+            ctx.lineWidth = 12;
+            ctx.strokeStyle = getActiveAccentColor();
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '800 42px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(speed), cx, cy - 10);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 11px "Inter", sans-serif';
+            ctx.fillText('KM/H', cx, cy + 12);
+        }
+
+        // Flash Warning & Execution
+        function openFlashWarningModal() {
+            if (state.isFlashing) return;
+            document.getElementById('flash-warning-accept').checked = false;
+            document.getElementById('flash-warning-modal').classList.remove('hidden');
+        }
+
+        function closeFlashWarningModal() {
+            document.getElementById('flash-warning-modal').classList.add('hidden');
+        }
+
+        function confirmAndStartFlash() {
+            const accepted = document.getElementById('flash-warning-accept').checked;
+            if (!accepted) {
+                showToast('Bitte bestätige zuerst die Warnung!', 'error');
+                return;
+            }
+            closeFlashWarningModal();
+            startBleFlashProcess();
+        }
+
+        function startBleFlashProcess() {
+            const model = SCOOTER_MODELS.find(m => m.id === state.selectedModelId);
+            state.isFlashing = true;
+
+            const progContainer = document.getElementById('flash-progress-container');
+            const progBar = document.getElementById('flash-progress-bar');
+            const stepText = document.getElementById('flash-step-text');
+            const pctText = document.getElementById('flash-percent-text');
+            const dot = document.getElementById('ble-status-dot');
+            const statusText = document.getElementById('ble-status-text');
+
+            progContainer.classList.remove('hidden');
+            dot.className = 'w-2 h-2 rounded-full bg-blue-400 animate-ping';
+            statusText.textContent = 'FLASHING...';
+
+            const steps = [
+                { pct: 15, msg: `Handshake mit ${model.name}...` },
+                { pct: 38, msg: `Region ${state.selectedRegion} & Seriennummer schreiben...` },
+                { pct: 62, msg: `Gänge ECO (${state.modeSpeeds.ECO}) / D (${state.modeSpeeds.D}) / S (${state.modeSpeeds.S}) patchen...` },
+                { pct: 80, msg: `ZeroStart: ${state.features.zeroStart ? 'AN' : 'AUS'} | Cruise: ${state.features.cruiseControl ? 'AN' : 'AUS'} | Police: ${state.features.policeMode ? document.getElementById('police-combo-display').textContent : 'AUS'}...` },
+                { pct: 100, msg: `ESC Neustart abgeschlossen!` }
+            ];
+
+            let idx = 0;
+            const interval = setInterval(() => {
+                if (idx >= steps.length) {
+                    clearInterval(interval);
+                    state.isFlashing = false;
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    statusText.textContent = 'FLASH OK';
+                    showToast(`Flash für ${model.name} erfolgreich!`, 'success');
+                    logConsole(`[OK] ${model.name} erfolgreich geflasht (S: ${state.modeSpeeds.S} km/h).`, 'success');
+                    return;
+                }
+                const s = steps[idx];
+                progBar.style.width = `${s.pct}%`;
+                pctText.textContent = `${s.pct}%`;
+                stepText.textContent = s.msg;
+                logConsole(`[BLE] ${s.msg}`, 'info');
+                idx++;
+            }, 500);
+        }
+
+        window.addEventListener('load', () => {
+            initPermanentAdminState();
+            selectModel('nb-g3');
+            setActiveDisplayGear('S');
+        });
+
+        window.addEventListener('resize', () => {
+            drawSpeedometerCanvas(state.currentSpeed);
+        });
+    </script>
+</body>
+</html>
